@@ -373,15 +373,17 @@ How objects collaborate.
 
 **Notify dependents automatically when an object changes state.**
 
+**→ [Full page](observer/)** — decoded terminology, Python and Java, runnable tests, and the interview follow-ups. The entry below is the summary.
+
 - **Where** — Pub/sub; webhooks; UI data binding; change data capture.
-- **How** — Subjects keep a subscriber list and call each on change.
+- **How** — Subjects keep a subscriber list and call each on change — and all four of that loop's defaults are wrong: strong references leak, iterating the live list silently skips an observer that unsubscribes mid-notification, no isolation means one raiser stops the rest, and synchronous calls put every observer on the write path.
 - **Why** — Publishers should not need to know who cares.
 - **Advantages** — Loose coupling; subscribers added without touching the publisher.
-- **Disadvantages** — Notification order is unspecified. Cascading updates are hard to trace. **Subscribers that are never removed are a classic memory leak.**
+- **Disadvantages** — Notification order is unspecified — an accident of import order that quietly becomes a dependency the first time one observer throws. Cascading updates are hard to trace. **Subscribers that are never removed are a classic memory leak**, and the weak-reference fix has its own trap: a bound method is a new object on every access, so it needs a WeakMethod rather than a plain weakref or the callback is dead on arrival.
 - **Trade-off** — *Decoupling bought with untraceable control flow.*
 
 > **Distributed counterpart:** Pub/sub · webhooks · change data capture  
-> Delivery and ordering are not guaranteed and the observer may be down. In-process this was a method call that could not fail.
+> Delivery and ordering are not guaranteed and the observer may be down. In-process this was a method call that could not fail. And the move across the boundary introduces the dual write: commit, then publish, and a broker failure leaves the state changed with nothing anywhere recording that an event was owed. The fix is a transaction boundary rather than a better retry — the Transactional Outbox — which buys at-least-once delivery and therefore requires every consumer to be idempotent.
 
 **What the top 1% do differently.** They treat unsubscription as a lifecycle obligation, because the leak is silent and only appears under sustained load. Distributed, they know the in-process version cannot fail and the distributed version fails constantly — delivery is not guaranteed, ordering is not guaranteed, and the observer may be down. Every webhook needs retry, idempotency and a DLQ.
 

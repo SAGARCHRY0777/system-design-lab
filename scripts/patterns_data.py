@@ -391,11 +391,17 @@ GOF_BEHAVIORAL = {
 "Observer": P(
     "Notify dependents automatically when an object changes state.",
     "Pub/sub; webhooks; UI data binding; change data capture.",
-    "Subjects keep a subscriber list and call each on change.",
+    "Subjects keep a subscriber list and call each on change — and all four of that loop's "
+    "defaults are wrong: strong references leak, iterating the live list silently skips an "
+    "observer that unsubscribes mid-notification, no isolation means one raiser stops the "
+    "rest, and synchronous calls put every observer on the write path.",
     "Publishers should not need to know who cares.",
     "Loose coupling; subscribers added without touching the publisher.",
-    "Notification order is unspecified. Cascading updates are hard to trace. **Subscribers that "
-    "are never removed are a classic memory leak.**",
+    "Notification order is unspecified — an accident of import order that quietly becomes a "
+    "dependency the first time one observer throws. Cascading updates are hard to trace. "
+    "**Subscribers that are never removed are a classic memory leak**, and the weak-reference "
+    "fix has its own trap: a bound method is a new object on every access, so it needs a "
+    "WeakMethod rather than a plain weakref or the callback is dead on arrival.",
     "Decoupling bought with untraceable control flow.",
     "They treat unsubscription as a lifecycle obligation, because the leak is silent and only "
     "appears under sustained load. Distributed, they know the in-process version cannot fail and "
@@ -403,7 +409,12 @@ GOF_BEHAVIORAL = {
     "guaranteed, and the observer may be down. Every webhook needs retry, idempotency and a DLQ.",
     "Pub/sub · webhooks · change data capture",
     "Delivery and ordering are not guaranteed and the observer may be down. In-process this was "
-    "a method call that could not fail."),
+    "a method call that could not fail. And the move across the boundary introduces the dual "
+    "write: commit, then publish, and a broker failure leaves the state changed with nothing "
+    "anywhere recording that an event was owed. The fix is a transaction boundary rather than a "
+    "better retry — the Transactional Outbox — which buys at-least-once delivery and therefore "
+    "requires every consumer to be idempotent.",
+    page="observer"),
 
 "State": P(
     "Change an object's behaviour when its internal state changes.",

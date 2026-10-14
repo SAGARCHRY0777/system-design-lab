@@ -275,15 +275,15 @@
           "name": "Observer",
           "what": "Notify dependents automatically when an object changes state.",
           "where": "Pub/sub; webhooks; UI data binding; change data capture.",
-          "how": "Subjects keep a subscriber list and call each on change.",
+          "how": "Subjects keep a subscriber list and call each on change — and all four of that loop's defaults are wrong: strong references leak, iterating the live list silently skips an observer that unsubscribes mid-notification, no isolation means one raiser stops the rest, and synchronous calls put every observer on the write path.",
           "why": "Publishers should not need to know who cares.",
           "adv": "Loose coupling; subscribers added without touching the publisher.",
-          "dis": "Notification order is unspecified. Cascading updates are hard to trace. **Subscribers that are never removed are a classic memory leak.**",
+          "dis": "Notification order is unspecified — an accident of import order that quietly becomes a dependency the first time one observer throws. Cascading updates are hard to trace. **Subscribers that are never removed are a classic memory leak**, and the weak-reference fix has its own trap: a bound method is a new object on every access, so it needs a WeakMethod rather than a plain weakref or the callback is dead on arrival.",
           "tradeoff": "Decoupling bought with untraceable control flow.",
           "top1": "They treat unsubscription as a lifecycle obligation, because the leak is silent and only appears under sustained load. Distributed, they know the in-process version cannot fail and the distributed version fails constantly — delivery is not guaranteed, ordering is not guaranteed, and the observer may be down. Every webhook needs retry, idempotency and a DLQ.",
           "bridge": "Pub/sub · webhooks · change data capture",
-          "harder": "Delivery and ordering are not guaranteed and the observer may be down. In-process this was a method call that could not fail.",
-          "page": null
+          "harder": "Delivery and ordering are not guaranteed and the observer may be down. In-process this was a method call that could not fail. And the move across the boundary introduces the dual write: commit, then publish, and a broker failure leaves the state changed with nothing anywhere recording that an event was owed. The fix is a transaction boundary rather than a better retry — the Transactional Outbox — which buys at-least-once delivery and therefore requires every consumer to be idempotent.",
+          "page": "observer"
         },
         {
           "name": "State",
