@@ -2,8 +2,8 @@
 
 # System Design Lab
 
-**A system design learning laboratory** — 122 pages, 382 diagrams, 482 hidden-answer exercises,
-4 measured implementations, and an interactive lab where you commit to an answer before you see one.
+**A system design learning laboratory** — <!-- stat:pages -->141<!-- /stat --> pages, <!-- stat:diagrams -->403<!-- /stat --> diagrams, <!-- stat:hidden -->497<!-- /stat --> hidden-answer exercises,
+<!-- stat:measured -->5<!-- /stat --> measured implementations, and an interactive lab where you commit to an answer before you see one.
 
 [Take the diagnostic](DIAGNOSTIC.md) · [Open the lab](https://SAGARCHRY0777.github.io/system-design-lab/) · [Patterns](13-design-patterns/CATALOGUE.md) · [Combinations](14-component-combinations/MATRIX.md) · [Case studies](17-case-studies/) · [Interview](20-system-design-interview/) · [Gaps](GAPS.md)
 
@@ -29,7 +29,7 @@ Next         →  which component does that force?
 
 Learn the chain and you can *derive* most architectures instead of memorising them.
 
-**And it asks you things.** 482 questions here have their answers folded away, and the lab makes you
+**And it asks you things.** <!-- stat:hidden -->497<!-- /stat --> questions here have their answers folded away, and the lab makes you
 commit before it reveals. Reading an answer you did not attempt teaches nothing.
 
 ## The lab
@@ -131,7 +131,7 @@ systems are made of.
 | [15-real-world-problems/](15-real-world-problems/url-shortener/) | Full designs, V1→V8 |
 | [16-design-exercises/](16-design-exercises/) | **24 parameter decisions** — shard keys, TTLs, timeouts — each labelled by how hard it is to undo |
 | [17-case-studies/](17-case-studies/) | **10 real systems**, each with a primary source, its costs, and when *not* to copy it |
-| [18-implementations/](18-implementations/) | Working Python, **measured** benchmarks, 103 tests |
+| [18-implementations/](18-implementations/) | Working Python, **measured** benchmarks, <!-- stat:tests -->244<!-- /stat --> tests |
 | [19-diagrams/](19-diagrams/) | Notation contract, scenes, generated SVGs |
 | [20-system-design-interview/](20-system-design-interview/) | 46 questions, 98 follow-ups |
 | [ADRs/](ADRs/) · [anti-patterns/](anti-patterns/) · [comparisons/](comparisons/) | Judgement — decisions with revisit conditions, mistakes with their steelman, and the deciding question behind each recurring choice |
@@ -168,7 +168,8 @@ python scripts/gen_combination_matrix.py --check
 python scripts/gen_pattern_catalogue.py --check
 python scripts/gen_interview.py --check
 python scripts/gen_case_studies.py --check
-pytest 18-implementations -q         # 103 tests, none of which sleep
+python scripts/gen_stats.py --check  # the counts on this page
+pytest 18-implementations -q         # none of the tests sleep
 cd visualizer && npm run check       # lint, quiz answer keys, build
 ```
 

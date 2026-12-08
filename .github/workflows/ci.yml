@@ -143,6 +143,12 @@ jobs:
       - name: Test
         run: pytest 18-implementations -q
 
+      # The headline counts in README.md and GAPS.md are recounted from the
+      # repository on every run. The test count is pytest's own collection, so
+      # this runs in the job that has pytest.
+      - name: Headline counts are current
+        run: python scripts/gen_stats.py --check
+
   ci:
     name: CI passed
     runs-on: ubuntu-latest

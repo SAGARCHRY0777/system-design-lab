@@ -123,7 +123,7 @@ have their own page; the rest are classified in the
 
 ## What is genuinely covered
 
-**122 markdown pages · 382 diagrams · 482 hidden-answer blocks — every page carries at least one.**
+**<!-- stat:pages -->141<!-- /stat --> markdown pages · <!-- stat:diagrams -->403<!-- /stat --> diagrams · <!-- stat:hidden -->497<!-- /stat --> hidden-answer blocks — <!-- stat:illustrated -->133<!-- /stat --> of the pages carry at least one diagram.**
 
 - [Foundations](00-foundations/) — 7 concepts · [Networking](01-networking/) — 5 ·
   [Security](12-security/) — 5 · [API design](07-api-design/) — 4
@@ -146,7 +146,7 @@ have their own page; the rest are classified in the
   [estimation](ESTIMATION-GUIDE.md) · [checklist](DESIGN-CHECKLIST.md) · [diagnostic](DIAGNOSTIC.md)
 - [Design exercises](16-design-exercises/) — 24 parameter decisions, each labelled by how
   expensive it is to reverse
-- 4 implementations with measured benchmarks, 103 tests
+- <!-- stat:measured -->5<!-- /stat --> implementations with measured benchmarks, <!-- stat:tests -->244<!-- /stat --> tests
 - 6 scenes driving **148 verified prediction questions, 33 design briefs and 24 parameter
   decisions** — every answer key derived from the scene file, so none of them can drift from
   the diagrams

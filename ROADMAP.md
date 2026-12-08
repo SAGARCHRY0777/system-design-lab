@@ -63,7 +63,7 @@ every diagram.
 - [x] Running latency readout, speeds from 0.1x, step-by-step and scrub
 - [x] Patterns browser, fed from the same data as CATALOGUE.md
 - [ ] Keyboard navigation and a reduced-motion still mode
-- [x] Prediction mode — commit-then-reveal, 45 questions derived from the scenes, verified in CI
+- [x] Prediction mode — commit-then-reveal, 148 questions derived from the scenes, verified in CI
 - [ ] Scene picker populated as more systems land
 
 ## Phase 2 — Foundations ✅
