@@ -117,11 +117,15 @@ function evolutionQuestions(scene) {
 }
 
 /**
- * "With X down, where does the request stop?"
+ * "With X down, which component is the last to handle the request?"
  *
- * The answer key is buildTimeline().blockedNode -- the same computation that
- * drives the animation, so the quiz cannot disagree with what the reader then
- * watches happen.
+ * Not "where does it stop?" -- the request always stops at the component that
+ * is down, so that question named its own answer. Asking for the last component
+ * that still did its work makes the reader trace the path.
+ *
+ * The answer key is the last good step of buildTimeline() -- the same
+ * computation that drives the animation, so the quiz cannot disagree with what
+ * the reader then watches happen.
  */
 function flowQuestions(scene) {
   const out = []
@@ -141,11 +145,14 @@ function flowQuestions(scene) {
 
     const fail = candidates[0]
     const tl = buildTimeline(scene, flow, new Set([fail.node]))
-    if (!tl.blockedNode) continue
+    const last = lastReached(tl)
+    if (!tl.blockedNode || !last) continue
 
-    const correct = label(scene, tl.blockedNode)
-    const pool = [...new Set(flow.path)]
-      .filter(n => n !== tl.blockedNode)
+    const correct = label(scene, last)
+    // The downed component goes first: "it stops where it broke" is the
+    // tempting wrong answer, so it should always be on offer.
+    const pool = [...new Set([tl.blockedNode, ...flow.path])]
+      .filter(n => n !== last)
       .map(n => label(scene, n))
 
     out.push({
@@ -153,16 +160,21 @@ function flowQuestions(scene) {
       kind: 'Request flow',
       version: v.v,
       prompt: `V${v.v}: ${label(scene, fail.node)} is down. Running "${flow.label}" — `
-        + 'where does the request stop?',
+        + 'which component is the last to handle the request?',
       options: placeAt([...pool.slice(0, 3), correct], correct, out.length % 4),
       correct,
       because: fail.effect,
-      mark: { [fail.node]: 'down', [tl.blockedNode]: 'answer' },
+      mark: { [fail.node]: 'down', [last]: 'answer' },
       // Lets the UI offer "watch it happen" with the right state pre-set.
       replay: { version: v.v, flowId: flow.id, down: fail.node },
     })
   }
   return out
+}
+
+/** The last component that did its work before the request failed, or null. */
+export function lastReached(timeline) {
+  return timeline.steps.filter(s => s.type === 'dwell' && !s.failed).at(-1)?.node ?? null
 }
 
 /** All questions for a scene, ordered easiest-first by version. */

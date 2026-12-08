@@ -11,7 +11,7 @@
  */
 
 import { readFile } from 'node:fs/promises'
-import { buildQuiz } from '../src/lib/quiz.js'
+import { buildQuiz, lastReached } from '../src/lib/quiz.js'
 import { buildTimeline } from '../src/lib/timeline.js'
 
 const SCENES = ['url-shortener', 'social-feed', 'ticket-booking',
@@ -42,11 +42,15 @@ for (const id of SCENES) {
     if (!x.because || x.because.length < 20) bad(`${x.id}: no usable explanation`)
   }
 
+  // A question that names its answer tests reading, not knowledge. 46 flow
+  // questions once did: "X is down... where does the request stop?" -- X.
+  for (const x of q) if (x.prompt.includes(x.correct)) bad(`${x.id}: answer "${x.correct}" is in the prompt`)
+
   // The key assertion: the quiz and the animation must agree.
   for (const x of q.filter(x => x.kind === 'Request flow')) {
     const flow = scene.flows.find(f => f.id === x.replay.flowId)
     const tl = buildTimeline(scene, flow, new Set([x.replay.down]))
-    const expect = scene.nodes[tl.blockedNode]?.label
+    const expect = scene.nodes[lastReached(tl)]?.label
     if (expect !== x.correct) bad(`${x.id}: says "${x.correct}", timeline says "${expect}"`)
   }
 
