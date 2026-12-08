@@ -47,7 +47,7 @@ that should not be on the request path.
 | | **Kafka — a log** | **RabbitMQ — a broker** |
 |---|---|---|
 | After consumption | **Retained** for a configured period | **Deleted** on acknowledgement |
-| Replay | Reset the offset | Impossible. It is gone |
+| Replay | Reset the offset | Impossible on a classic or quorum queue. It is gone. A **stream** (3.9+) is a retained log with offsets, and replays |
 | Consumers | Many independent groups, each with its own offset | One consumer gets each message |
 | Ordering | Guaranteed **within a partition** | Best-effort, and lost with concurrent consumers |
 | Scaling reads | Add consumer groups. They do not affect each other | Competing consumers on one queue |
@@ -55,7 +55,7 @@ that should not be on the request path.
 | Routing | The consumer filters. The topic is dumb | **Rich** — topic, header, fanout exchanges |
 | Per-message operations | Awkward. The offset moves forward | **Natural** — ack, nack, requeue, priority, delay, TTL |
 | Backlog behaviour | Retained on disk by design. Depth is normal | Depth is memory pressure. A backlog is a problem |
-| Delivery guarantee | At-least-once | At-least-once |
+| Delivery guarantee | At-least-once to consumers. The idempotent producer (default since 3.0) drops retried duplicates, and transactions make read-process-write exactly-once **inside Kafka** | At-least-once, with publisher confirms and manual acks |
 | Operational cost | Higher. Partitions, offsets, rebalances, retention | Lower. Familiar, single-node friendly |
 | Latency at low volume | Good | Slightly better |
 | Throughput ceiling | **Very high** — sequential disk writes | High, but lower |
@@ -66,10 +66,17 @@ retrying one message, delaying one message, prioritising one message and dead-le
 are all natural in a broker and all awkward in a log, where progress is a single moving offset per
 partition.
 
-**Both are at-least-once.** Neither gives you exactly-once end to end, because it does not exist —
-what is sold under that name is at-least-once plus deduplication inside one system's boundary.
-Consumers must be [idempotent](../07-api-design/idempotency/) either way, and any comparison that
-implies otherwise is selling something.
+**Both are at-least-once at the edge.** Kafka's exactly-once is real and bounded: the idempotent
+producer deduplicates retries, and a transaction commits a consumer's offsets and its output topics
+together — so a Kafka-to-Kafka stream processor does exactly-once. The moment that consumer writes to
+a database or calls an API, it is at-least-once again. Neither gives you exactly-once end to end,
+because it does not exist — what is sold under that name is at-least-once plus deduplication inside
+one system's boundary. Consumers must be [idempotent](../07-api-design/idempotency/) either way, and
+any comparison that implies otherwise is selling something.
+
+**RabbitMQ is not only a broker any more.** Since 3.9 it also has streams — an append-only, retained
+log that consumers read by offset — so "will you want the data twice?" can be answered yes without
+leaving RabbitMQ. The question still decides the *shape*; it no longer decides the product.
 
 ## When a log wins
 
