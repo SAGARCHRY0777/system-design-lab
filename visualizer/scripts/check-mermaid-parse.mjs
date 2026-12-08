@@ -50,7 +50,7 @@ globalThis.requestAnimationFrame = cb => setTimeout(cb, 0)
 const mermaid = (await import('mermaid')).default
 mermaid.initialize({ startOnLoad: false, securityLevel: 'loose' })
 
-const files = execSync('git ls-files "*.md"', { cwd: '..', encoding: 'utf8' })
+const files = execSync('git ls-files "*.md" "*.mmd"', { cwd: '..', encoding: 'utf8' })
   .split('\n').filter(Boolean)
 
 let blocks = 0
@@ -65,7 +65,10 @@ for (const rel of files) {
   // asserted against check_mermaid.py below.
   const txt = readFileSync(new URL(`../../${rel}`, import.meta.url), 'utf8')
     .replace(/\r\n/g, '\n')
-  const found = [...txt.matchAll(/```mermaid\n([\s\S]*?)```/g)].map(m => m[1])
+  // A .mmd file is one diagram with no fence around it.
+  const found = rel.endsWith('.mmd')
+    ? [txt]
+    : [...txt.matchAll(/```mermaid\n([\s\S]*?)```/g)].map(m => m[1])
   for (const [i, body] of found.entries()) {
     blocks++
     try {

@@ -107,13 +107,16 @@ def main() -> int:
     args = ap.parse_args()
 
     files = sorted(
-        p for p in ROOT.rglob("*.md")
+        p for ext in ("*.md", "*.mmd") for p in ROOT.rglob(ext)
         if not any(part in SKIP_DIRS for part in p.parts)
     )
 
     n_blocks = n_err = n_warn = 0
     for path in files:
-        for idx, body in enumerate(BLOCK.findall(path.read_text(encoding="utf-8")), 1):
+        text = path.read_text(encoding="utf-8")
+        # A .mmd file is one diagram with no fence around it.
+        bodies = [text] if path.suffix == ".mmd" else BLOCK.findall(text)
+        for idx, body in enumerate(bodies, 1):
             n_blocks += 1
             errors, warnings = check_block(body)
             rel = path.relative_to(ROOT)
