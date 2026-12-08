@@ -15,6 +15,9 @@ identical at both sizes, which no timing measurement could establish.
 
 from __future__ import annotations
 
+import sys
+import threading
+
 import pytest
 
 from lru_cache import LRUCache, SegmentedLRUCache
@@ -447,3 +450,43 @@ def test_eviction_reads_the_tail_pointer_and_never_walks_the_list():
     c.put("new", 1, now=0.0)
     assert "k0" not in c                      # and the tail is what went
     assert c.keys()[-1] == "k1"
+
+
+@pytest.mark.parametrize("cache_cls", [LRUCache, SegmentedLRUCache])
+def test_reads_are_safe_while_other_threads_write(cache_cls):
+    """"Thread-safe via one lock" only holds if every read takes it. `keys()`
+    once walked the linked list without it: an eviction on another thread
+    unlinked the node the walk stood on, and the walk crashed on None. A tiny
+    switch interval makes the interleaving near-certain rather than rare."""
+    c = cache_cls(64)
+    stop = threading.Event()
+    errors: list[BaseException] = []
+
+    def writer(seed: int) -> None:
+        i = seed
+        try:
+            while not stop.is_set():
+                c.put(i % 200, i)
+                c.get(i * 7 % 200)
+                i += 1
+        except BaseException as e:  # reported by the assert below
+            errors.append(e)
+
+    old = sys.getswitchinterval()
+    sys.setswitchinterval(1e-6)
+    writers = [threading.Thread(target=writer, args=(s,)) for s in range(4)]
+    try:
+        for t in writers:
+            t.start()
+        for _ in range(2000):
+            c.keys()
+            c.peek(5)
+            _ = 5 in c
+    finally:
+        stop.set()
+        for t in writers:
+            t.join()
+        sys.setswitchinterval(old)
+
+    assert errors == []
+    assert len(c.keys()) == len(c) <= 64

@@ -180,10 +180,11 @@ class LRUCache:
         having a non-mutating read available is what stops that happening.
         """
         t = time.monotonic() if now is None else now
-        node = self._map.get(key)
-        if node is None or self._expired(node, t):
-            return default
-        return node.value
+        with self._lock:
+            node = self._map.get(key)
+            if node is None or self._expired(node, t):
+                return default
+            return node.value
 
     # ----------------------------------------------------------------- write
 
@@ -271,16 +272,24 @@ class LRUCache:
         self.hits = self.misses = self.evictions = self.expirations = 0
 
     def keys(self) -> list[Any]:
-        """Most-recently-used first. The eviction order, reversed."""
-        return [n.key for n in self._order]
+        """Most-recently-used first. The eviction order, reversed.
+
+        Under the lock, because it walks the list: an eviction on another
+        thread unlinks the node the walk is standing on, sets its `next` to
+        None, and the walk crashes on the next step.
+        """
+        with self._lock:
+            return [n.key for n in self._order]
 
     def __len__(self) -> int:
         return len(self._map)
 
     def __contains__(self, key: object) -> bool:
         """Deliberately does not promote and does not count -- see `peek`."""
-        node = self._map.get(key)
-        return node is not None and not self._expired(node, time.monotonic())
+        t = time.monotonic()
+        with self._lock:
+            node = self._map.get(key)
+            return node is not None and not self._expired(node, t)
 
     def __repr__(self) -> str:
         return f"LRUCache(size={len(self._map)}/{self.capacity}, hit_rate={self.hit_rate:.1%})"
@@ -411,7 +420,8 @@ class SegmentedLRUCache(LRUCache):
             self._probation = _List()
 
     def keys(self) -> list[Any]:
-        return [n.key for n in self._protected] + [n.key for n in self._probation]
+        with self._lock:
+            return [n.key for n in self._protected] + [n.key for n in self._probation]
 
     def stats(self) -> dict[str, float]:
         s = super().stats()

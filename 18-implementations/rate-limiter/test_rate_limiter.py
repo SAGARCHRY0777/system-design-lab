@@ -7,6 +7,8 @@ crossing that would otherwise be impossible to hit reliably.
 
 from __future__ import annotations
 
+import threading
+
 import pytest
 
 from rate_limiter import FixedWindowCounter, SlidingWindowLog, TokenBucket
@@ -130,3 +132,31 @@ def test_token_bucket_also_resists_the_boundary_burst():
     early = sum(b.allow(now=1.001) for _ in range(5))
     assert late == 5
     assert early == 0  # only ~0.055 tokens accrued in 11ms
+
+
+@pytest.mark.parametrize("make", [
+    lambda: TokenBucket(rate=1, capacity=100),
+    lambda: SlidingWindowLog(limit=100, window_s=60.0),
+    lambda: FixedWindowCounter(limit=100, window_s=60.0),
+], ids=["token-bucket", "sliding-window", "fixed-window"])
+def test_concurrent_requests_never_exceed_the_limit(make):
+    """Over-admission is the race a limiter has: two threads both see the last
+    token and both spend it. Eight threads fire 1,600 requests at one instant
+    and exactly the limit get through. Under the GIL the check and the spend
+    happen not to interleave even unlocked, so this bites on free-threaded
+    Python (3.13t+), which is where an unlocked limiter really over-admits."""
+    limiter = make()
+    start = threading.Barrier(8)
+    admitted = [0] * 8
+
+    def worker(n: int) -> None:
+        start.wait()
+        admitted[n] = sum(limiter.allow(now=5.0) for _ in range(200))
+
+    threads = [threading.Thread(target=worker, args=(n,)) for n in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    assert sum(admitted) == 100

@@ -12,6 +12,8 @@ seconds against 15. That conversion is the only reason to fit a breaker.
 
 from __future__ import annotations
 
+import threading
+
 import pytest
 
 from circuit_breaker import CircuitBreaker, CircuitOpenError, State
@@ -440,3 +442,30 @@ def test_stats_expose_what_a_dashboard_needs():
     assert s["failures"] == 2
     assert s["rejected"] == 18
     assert s["trips"] == 1
+
+
+def test_concurrent_callers_get_exactly_one_half_open_trial():
+    """Half-open under real threads. Eight callers hammer the breaker the
+    instant the cooldown ends; if the trial-slot check and its increment were
+    not one locked step, two of them could both see a free slot and both probe
+    the dependency that is still recovering. Under the GIL that interleaving
+    happens not to occur even unlocked, so this bites on free-threaded Python
+    (3.13t+)."""
+    breaker = CircuitBreaker(failure_threshold=1, reset_timeout_s=10.0)
+    breaker.record_failure(now=0.0)
+    start = threading.Barrier(8)
+    admitted = [0] * 8
+
+    def worker(n: int) -> None:
+        start.wait()
+        admitted[n] = sum(breaker.allow(now=10.0) for _ in range(500))
+
+    threads = [threading.Thread(target=worker, args=(n,)) for n in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    assert sum(admitted) == 1
+    assert breaker.allowed == 1
+    assert breaker.rejected == 8 * 500 - 1
