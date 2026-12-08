@@ -10,8 +10,8 @@
  *
  * Nothing breaks at 80%. No component is at fault. The queue is simply the
  * mechanism by which a system that is "only" 80% busy delivers a p99 five times
- * worse than its p50, and every capacity plan that reasons in averages walks
- * into it. Being told this is forgettable; dragging the slider and watching the
+ * worse than the same server idle -- 23x the service time against 4.6x -- and
+ * every capacity plan that reasons in averages walks into it. Being told this is forgettable; dragging the slider and watching the
  * curve go vertical is not.
  *
  * Two things run side by side here, and keeping them separate is the point:
@@ -82,6 +82,13 @@ export function theory(lambda, serviceMs, c) {
 }
 
 /* -------------------------------------------------------------- simulation */
+
+/**
+ * Simulated milliseconds per step, in the browser AND in check-queueing.mjs.
+ * One constant, because a check run at a finer step than the page uses proves
+ * the page's numbers right without ever computing them.
+ */
+export const DT = 4
 
 /** Deterministic PRNG (mulberry32) so a run can be reproduced and asserted. */
 export function rng(seed = 1) {
@@ -155,29 +162,34 @@ export class Bench {
     // --- service ------------------------------------------------------------
     for (let i = 0; i < this.servers.length; i++) {
       const s = this.servers[i]
+      const q = this.queues[this.mode === 'split' ? i : 0]
+      if (s.busy) s.remaining -= dt
 
-      if (s.busy) {
-        s.remaining -= dt
-        if (s.remaining <= 0) {
+      // A job usually ends part-way through a step, leaving `remaining`
+      // negative: the server has been free since this.t + remaining. The
+      // completion is stamped there and the next job starts there. Rounding
+      // both up to the step's end inflated every sojourn and idled the server
+      // for half a step per job -- at the browser's 4 ms step, enough to make
+      // the bench up to 10% slower than the system it claims to be.
+      for (;;) {
+        let freeAt = -Infinity
+        if (s.busy) {
+          if (s.remaining > 0) break
+          freeAt = this.t + s.remaining
           // Sojourn time: arrival to completion, queueing included. That is what
           // a caller experiences, and it is what the theory line predicts.
-          const sojourn = this.t - s.arrivedAt
+          const sojourn = freeAt - s.arrivedAt
           this.completed++
           this.sumLatency += sojourn
           this.latencies.push(sojourn)
           if (this.latencies.length > this.keep) this.latencies.shift()
           s.busy = false
         }
-      }
-
-      if (!s.busy) {
-        const q = this.queues[this.mode === 'split' ? i : 0]
         const arrivedAt = q.shift()
-        if (arrivedAt !== undefined) {
-          s.busy = true
-          s.arrivedAt = arrivedAt
-          s.remaining = expo(this.rand, this.serviceMs)
-        }
+        if (arrivedAt === undefined) break
+        s.busy = true
+        s.arrivedAt = arrivedAt
+        s.remaining = expo(this.rand, this.serviceMs) - (this.t - Math.max(freeAt, arrivedAt))
       }
     }
   }
@@ -213,9 +225,10 @@ export class Bench {
  *
  * The thresholds are not arbitrary: the queueing multiplier 1/(1-rho) is 2x at
  * 50%, 5x at 80% and 20x at 95%, and those are the points where the advice
- * genuinely changes.
+ * genuinely changes. That multiplier is the single-server one; pass `mult`
+ * (sojourn / service time from theory()) when there are more servers.
  */
-export function verdict(rho) {
+export function verdict(rho, mult = 1 / (1 - rho)) {
   if (rho >= 1) {
     return {
       level: 'over',
@@ -228,7 +241,7 @@ export function verdict(rho) {
   if (rho >= 0.9) {
     return {
       level: 'danger',
-      title: `${Math.round(rho * 100)}% utilised — ${(1 / (1 - rho)).toFixed(0)}x the service time`,
+      title: `${Math.round(rho * 100)}% utilised — ${mult.toFixed(0)}x the service time`,
       text: 'The curve is vertical here. A 5% traffic increase now costs more latency than the '
         + 'previous 50% did, so ordinary daily variance produces pages. This is the region '
         + 'where a system looks fine on a dashboard of averages and is already failing its p99.',

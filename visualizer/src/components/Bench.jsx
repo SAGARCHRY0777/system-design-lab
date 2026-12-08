@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Bench as Sim, theory, verdict } from '../lib/queueing.js'
+import { Bench as Sim, DT, theory, verdict } from '../lib/queueing.js'
 
 /**
  * The capacity bench.
  *
  * Every other tab teaches architecture as a shape. This one teaches the number
  * that ruins capacity plans, and it is not a shape: response time does not rise
- * linearly with load, it rises as 1/(1-rho) and goes vertical while the servers
- * still look half idle on a dashboard.
+ * linearly with load, it rises as 1/(1-rho) on one server (Erlang C on several)
+ * and goes vertical while the servers still look half idle on a dashboard.
  *
  * Being told that is forgettable. Dragging the arrival rate and watching the
  * marker climb the wall is not, which is the entire reason this is interactive
@@ -19,8 +19,7 @@ import { Bench as Sim, theory, verdict } from '../lib/queueing.js'
  * asserts the two agree, so the curve is evidence rather than decoration.
  */
 
-const DT = 4                 // simulated ms per step
-const STEPS_PER_FRAME = 4    // ~16 sim-ms per animation frame
+const STEPS_PER_FRAME = 4    // DT = 4, so ~16 sim-ms per animation frame
 
 function cssVar(el, name, fallback) {
   const v = getComputedStyle(el).getPropertyValue(name).trim()
@@ -42,7 +41,7 @@ export default function Bench() {
   )
 
   const t = useMemo(() => theory(lambda, serviceMs, servers), [lambda, serviceMs, servers])
-  const v = useMemo(() => verdict(t.rho), [t.rho])
+  const v = useMemo(() => verdict(t.rho, t.sojournMs / serviceMs), [t.rho, t.sojournMs, serviceMs])
 
   const sim = useRef(null)
   const hist = useRef([])
@@ -162,11 +161,13 @@ export default function Bench() {
       ctx.fillText(`${m}x`, 4, y + 3)
     }
 
-    // 1/(1-rho): the whole lesson in one line.
+    // The whole lesson in one line, for THIS many servers: 1/(1-rho) on one,
+    // Erlang C on several -- which is why more servers push the wall right.
     ctx.beginPath()
     for (let px = 28; px <= w; px++) {
       const rho = (px - 28) / (w - 28) * 0.98
-      const mult = Math.min(CAP, 1 / (1 - rho))
+      const at = theory(rho * servers * (1000 / serviceMs), serviceMs, servers)
+      const mult = Math.min(CAP, at.sojournMs / serviceMs)
       const y = h - (mult / CAP) * h
       if (px === 28) ctx.moveTo(px, y); else ctx.lineTo(px, y)
     }
@@ -194,7 +195,7 @@ export default function Bench() {
     ctx.font = '10px ui-monospace, monospace'
     ctx.fillText('0%', 28, h - 3)
     ctx.fillText('100%', w - 26, h - 3)
-  }, [t.rho, t.sojournMs, serviceMs])
+  }, [t.rho, t.sojournMs, serviceMs, servers])
 
   const capacity = (1000 / serviceMs) * servers
   const fmt = ms => (ms >= 1000 ? `${(ms / 1000).toFixed(2)} s` : `${Math.round(ms)} ms`)
@@ -214,9 +215,9 @@ export default function Bench() {
       </div>
 
       <p className="bn-lede">
-        A queue is not a buffer that smooths things out — it is the mechanism by which a system
-        that is <em>only</em> 80% busy delivers a p99 five times its p50. Drag the arrival rate
-        and watch where the wall is. It is not at 100%.
+        A queue is not a buffer that smooths things out — it is the mechanism by which a server
+        that is <em>only</em> 80% busy delivers a p99 five times worse than the same server idle.
+        Drag the arrival rate and watch where the wall is. It is not at 100%.
       </p>
 
       <div className="bn-grid">

@@ -13,17 +13,21 @@
  *     npm run check:queueing
  */
 
-import { Bench, erlangC, theory, verdict } from '../src/lib/queueing.js'
+import { Bench, DT, erlangC, theory, verdict } from '../src/lib/queueing.js'
 
 let fail = 0
 const bad = m => { console.log('  FAIL ' + m); fail++ }
 const ok = m => console.log('  ok   ' + m)
 
-/** Run to completion and return measured mean sojourn time. */
-function run(lambda, serviceMs, servers, mode, ms = 900_000, seed = 7) {
+/**
+ * Run to completion and return measured mean sojourn time. At the browser's own
+ * step: checked at dt=1 the simulator passed while the page, at 4, ran up to
+ * 10% slow, because it rounded every completion up to the end of a step. An
+ * hour of simulated time at 4 ms is the same 900k steps the old check ran.
+ */
+function run(lambda, serviceMs, servers, mode, ms = 3_600_000, seed = 7) {
   const b = new Bench({ servers, serviceMs, mode, seed, keep: 20_000 })
-  const dt = 1
-  for (let t = 0; t < ms; t += dt) b.step(dt, lambda)
+  for (let t = 0; t < ms; t += DT) b.step(DT, lambda)
   return b
 }
 
@@ -114,6 +118,10 @@ for (const [rho, level] of [[0.3, 'ok'], [0.75, 'warn'], [0.93, 'danger'], [1.2,
 if (!verdict(0.9).title.includes('10x')) {
   bad(`verdict(0.9) should state the 10x multiplier, says: ${verdict(0.9).title}`)
 }
+// "80% busy: a p99 five times worse than the same server idle." On one server
+// p99/p50 is ln100/ln2, about 6.6, at EVERY load -- so the five is against idle.
+const p99x = rho => theory(rho * 10, 100, 1).p99Ms / theory(1e-9, 100, 1).p99Ms
+if (!near(p99x(0.8), 5, 1e-6)) bad(`p99 at 80% is ${p99x(0.8)}x idle, the page says 5x`)
 ok('the verdict copy matches the multiplier it describes')
 
 console.log(fail
