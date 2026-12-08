@@ -415,7 +415,7 @@ GOOGLE_TAIL = C(
 
     "Your colleague, and the objection is the important half of the technique.\n\n"
     "Hedging spends capacity to buy tail latency. At 85% utilisation there is no capacity to spend, "
-    "and queue wait already scales as `1 / (1 - utilisation)` — adding even 2% more work to a "
+    "and response time already scales as `1 / (1 - utilisation)` — adding even 2% more work to a "
     "system that close to saturation lengthens the very queues that are producing the tail. That is "
     "a positive feedback loop: a longer tail fires more hedges, which add more load, which lengthens "
     "the tail.\n\n"

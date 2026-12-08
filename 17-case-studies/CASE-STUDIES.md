@@ -292,7 +292,7 @@ If your request touches one or two services, none of this applies and your tail 
 
 Your colleague, and the objection is the important half of the technique.
 
-Hedging spends capacity to buy tail latency. At 85% utilisation there is no capacity to spend, and queue wait already scales as `1 / (1 - utilisation)` — adding even 2% more work to a system that close to saturation lengthens the very queues that are producing the tail. That is a positive feedback loop: a longer tail fires more hedges, which add more load, which lengthens the tail.
+Hedging spends capacity to buy tail latency. At 85% utilisation there is no capacity to spend, and response time already scales as `1 / (1 - utilisation)` — adding even 2% more work to a system that close to saturation lengthens the very queues that are producing the tail. That is a positive feedback loop: a longer tail fires more hedges, which add more load, which lengthens the tail.
 
 There is also a diagnosis missing. A p99 that is 100x p50 with four out of five time contributors identical between the two is a **queueing** signature, not a work signature, and queueing is a capacity problem wearing a latency costume. Add capacity first. Hedge afterwards, if there is still a tail, and only if the operation is idempotent.
 

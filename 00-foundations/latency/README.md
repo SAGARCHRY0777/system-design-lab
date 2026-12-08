@@ -201,24 +201,25 @@ is the failure mode you can actually handle.
 
 ## 21. Performance — the counter-intuitive part
 
-Latency does **not** degrade linearly with load. Queueing theory says wait time scales roughly with
-`1/(1 - utilisation)`:
+Latency does **not** degrade linearly with load. Queueing theory (one server, random arrivals) says
+response time scales roughly with `1/(1 - utilisation)` times the service time. The queue wait inside
+it is `utilisation/(1 - utilisation)` times the service time, which is everything above the first 1×:
 
-| Utilisation | Relative wait |
-|---|---|
-| 50% | 2× |
-| 80% | 5× |
-| 90% | 10× |
-| 95% | 20× |
-| 99% | 100× |
+| Utilisation | Response time | Of which queue wait |
+|---|---|---|
+| 50% | 2× | 1× |
+| 80% | 5× | 4× |
+| 90% | 10× | 9× |
+| 95% | 20× | 19× |
+| 99% | 100× | 99× |
 
 **This is why you do not run systems at 90% utilisation**, however efficient it looks on a cost
 dashboard. The last 10% of capacity buys you 10× the latency, and leaves nothing for a traffic spike.
 
 ```mermaid
 flowchart LR
-    A["Running at 50% utilisation<br/>wait ≈ 2× the service time"] -->|"traffic rises<br/>by 10 points"| A2["Now at 60%<br/>wait ≈ 2.5×<br/><i>nobody notices</i>"]
-    B["Running at 90% utilisation<br/>wait ≈ 10× the service time"] -->|"<b>the same</b><br/>10-point rise"| B2["Now at 100%<br/>the queue never drains<br/><i>wait is bounded only by your timeout</i>"]
+    A["Running at 50% utilisation<br/>response ≈ 2× the service time"] -->|"traffic rises<br/>by 10 points"| A2["Now at 60%<br/>response ≈ 2.5×<br/><i>nobody notices</i>"]
+    B["Running at 90% utilisation<br/>response ≈ 10× the service time"] -->|"<b>the same</b><br/>10-point rise"| B2["Now at 100%<br/>the queue never drains<br/><i>wait is bounded only by your timeout</i>"]
 
     style B fill:#2a2317,stroke:#d9a441,color:#e4ecea
     style B2 fill:#2b1c17,stroke:#e0705a,color:#e4ecea
@@ -288,9 +289,10 @@ counter-argument in numbers.
 
 <details><summary>Answer</summary>
 
-Queueing theory: wait time scales roughly with `1/(1 − utilisation)`. At 50% you wait about 2× the
-service time, at 90% about 10×, at 95% about 20× — so the last slice of capacity costs an order of
-magnitude of latency, and it is also the slice that absorbs a traffic spike.
+Queueing theory: response time scales roughly with `1/(1 − utilisation)` times the service time. At
+50% a request takes about 2× the service time, at 90% about 10×, at 95% about 20× — so the last
+slice of capacity costs an order of magnitude of latency, and it is also the slice that absorbs a
+traffic spike.
 
 At 90% you do not degrade gracefully under a spike, you fall off a cliff. The correct response to the
 cost question is not "no" but fewer larger instances, or autoscaling — cheaper capacity, not less

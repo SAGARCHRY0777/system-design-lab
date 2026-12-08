@@ -79,7 +79,7 @@ Neither. Latency is a distribution, not a number, and it is right-skewed — a t
 
 <details><summary>Answer</summary>
 
-That the system is running close to saturation, and that the gap is almost certainly queueing rather than work. Queue wait scales as 1/(1 − utilisation): 50% utilisation is a 2x wait, 90% is 10x, 99% is 100x. The tell is that a p50/p99 decomposition usually shows four of the five time contributors identical in both rows, with the entire gap in the queueing term — which is invisible to a profiler, because the request has not begun executing while it accrues.
+That the system is running close to saturation, and that the gap is almost certainly queueing rather than work. Response time scales as 1/(1 − utilisation) times the service time, and everything above 1x of it is queue wait: 50% utilisation is 2x, 90% is 10x, 99% is 100x. The tell is that a p50/p99 decomposition usually shows four of the five time contributors identical in both rows, with the entire gap in the queueing term — which is invisible to a profiler, because the request has not begun executing while it accrues.
 
 </details>
 
@@ -179,7 +179,7 @@ Neither, and the flat one is the dangerous one. Throughput is flat because it is
 
 <details><summary>Answer</summary>
 
-No, and the reason is arithmetic rather than caution. Queue wait scales as 1/(1 − utilisation): 50% is a 2x wait, 80% is 5x, 90% is 10x, 95% is 20x, 99% is 100x. Moving from 60% to 90% buys a third of the bill and roughly 4x the wait, and it leaves nothing to absorb a traffic spike — the headroom that looks like waste on a cost dashboard is the identical headroom that was absorbing your spikes. The right answer to the cost question is not no but *cheaper capacity, not less headroom*: fewer larger instances, or autoscaling. Target below about 70%.
+No, and the reason is arithmetic rather than caution. Response time scales as 1/(1 − utilisation) times the service time: 50% is 2x, 80% is 5x, 90% is 10x, 95% is 20x, 99% is 100x. Moving from 60% to 90% buys a third of the bill and roughly 4x the response time — 6x the queue wait — and it leaves nothing to absorb a traffic spike — the headroom that looks like waste on a cost dashboard is the identical headroom that was absorbing your spikes. The right answer to the cost question is not no but *cheaper capacity, not less headroom*: fewer larger instances, or autoscaling. Target below about 70%.
 
 </details>
 
@@ -194,7 +194,7 @@ No, and the reason is arithmetic rather than caution. Queue wait scales as 1/(1 
 
 <details><summary>Answer</summary>
 
-At 50% going to 60% the relative wait goes from 2x to 2.5x and nobody notices. At 90% going to 100% the queue never drains, because 1/(1 − utilisation) has no finite value at 1 — wait is then bounded only by your timeout. Same 10 points of traffic, entirely different system.
+At 50% going to 60% the response time goes from 2x the service time to 2.5x and nobody notices. At 90% going to 100% the queue never drains, because 1/(1 − utilisation) has no finite value at 1 — wait is then bounded only by your timeout. Same 10 points of traffic, entirely different system.
 
 </details>
 
