@@ -115,6 +115,13 @@ jobs:
         working-directory: visualizer
         run: npm run check:mermaid
 
+      # A diagram that fails to render shows its source. That fallback once
+      # unmounted the element every later diagram renders into, so one bad
+      # chart silently turned every chart after it into source text.
+      - name: One failed diagram does not break the next
+        working-directory: visualizer
+        run: npm run check:mermaid-fallback
+
       - name: Build
         working-directory: visualizer
         run: npm run build

@@ -48,6 +48,8 @@ export default function Mermaid({ chart, id }) {
 
   useEffect(() => {
     let alive = true
+    // A new chart gets a fresh attempt; the last chart's failure is not its own.
+    setError(null)
     if (!chart) return undefined
 
     loadMermaid().then(mermaid => {
@@ -90,12 +92,17 @@ export default function Mermaid({ chart, id }) {
     return () => { alive = false }
   }, [chart, id, tick])
 
-  if (error) {
-    return (
-      <pre className="mmd-fallback" aria-label="Diagram source">
-        {chart}
-      </pre>
-    )
-  }
-  return <div className="mmd" ref={host} />
+  // The host stays mounted under the fallback. Swapping it out left
+  // host.current null, so every later render was dropped on arrival and one
+  // bad diagram turned every diagram after it into source text.
+  return (
+    <>
+      <div className="mmd" ref={host} hidden={error !== null} />
+      {error && (
+        <pre className="mmd-fallback" aria-label="Diagram source">
+          {chart}
+        </pre>
+      )}
+    </>
+  )
 }

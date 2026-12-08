@@ -11,12 +11,13 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint .",
-    "check": "npm run lint && npm run check:quiz && npm run check:studio && npm run check:decisions && npm run check:queueing && npm run check:mermaid && npm run build",
+    "check": "npm run lint && npm run check:quiz && npm run check:studio && npm run check:decisions && npm run check:queueing && npm run check:mermaid && npm run check:mermaid-fallback && npm run build",
     "check:quiz": "node scripts/check-quiz.mjs",
     "check:studio": "node scripts/check-studio.mjs",
     "check:decisions": "node scripts/check-decisions.mjs",
     "check:queueing": "node scripts/check-queueing.mjs",
-    "check:mermaid": "node scripts/check-mermaid-parse.mjs"
+    "check:mermaid": "node scripts/check-mermaid-parse.mjs",
+    "check:mermaid-fallback": "node scripts/check-mermaid-fallback.mjs"
   },
   "dependencies": {
     "mermaid": "^11.17.2",
