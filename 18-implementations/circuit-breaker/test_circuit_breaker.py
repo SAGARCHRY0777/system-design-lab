@@ -240,6 +240,23 @@ def test_a_failed_probe_reopens_the_breaker_and_restarts_the_cooldown():
     assert breaker.state(now=20.0) is State.HALF_OPEN
 
 
+def test_the_cooldown_runs_from_when_a_slow_call_failed_not_when_it_began():
+    """A call that hangs eight seconds and then fails is learned at t=8. If
+    the breaker opened as of t=0, the 30s cooldown would really be 22s -- and
+    the slower the failure, the sooner the sick dependency gets probed again."""
+    clock = FakeClock()
+    dep = Dependency(clock, latency_s=8.0, healthy=False)
+    breaker = CircuitBreaker(failure_threshold=1, reset_timeout_s=30.0, clock=clock)
+
+    with pytest.raises(TimeoutError):
+        breaker.call(dep)
+
+    assert clock.t == 8.0
+    assert breaker.retry_after() == pytest.approx(30.0)
+    assert breaker.state(now=37.9) is State.OPEN
+    assert breaker.state(now=38.0) is State.HALF_OPEN
+
+
 def test_a_slow_dependency_gets_probed_once_per_cooldown_and_no_more():
     """Over a long outage the breaker's cost is one probe per cooldown window,
     not one probe per request. That bound is what makes it safe to leave on."""

@@ -17,8 +17,10 @@ everything upstream of it.
 A caller that fails in twenty microseconds can serve a stale cache entry,
 degrade the feature, return a partial response, or shed the request. A caller
 blocked for thirty seconds can do none of those; it can only run out of
-threads. bench.py measures that conversion directly, and it is a factor of
-several hundred.
+threads. bench.py measures that conversion directly. Its "40x less blocked
+time" is set by construction -- 200 calls against a threshold of 5, so five
+calls block and the rest do not. The per-call figure is the one the breaker
+earns: a rejection costs under a microsecond against 10ms of hanging.
 
     CLOSED     calls pass through; consecutive failures are counted
     OPEN       calls are rejected WITHOUT being made; a cooldown runs
@@ -283,10 +285,16 @@ class CircuitBreaker:
             # dependency is unhealthy -- counting it will trip the breaker on a
             # bug in your own code and take out a service that is perfectly
             # fine. Real deployments classify.
-            self.record_failure(now=t)
+            #
+            # Stamped when the call ENDED, not when it began. A failure that
+            # hung for eight seconds was learned eight seconds in; opening the
+            # breaker as of the start would cut the cooldown by exactly the
+            # time the slow call wasted.
+            self.record_failure(now=t + self._clock() - started)
             raise
 
-        self.record_success(now=t, duration_s=self._clock() - started)
+        duration = self._clock() - started
+        self.record_success(now=t + duration, duration_s=duration)
         return result
 
     # ------------------------------------------------------------ inspection
