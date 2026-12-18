@@ -2,7 +2,7 @@
 
 # System Design Lab
 
-**A system design learning laboratory** — <!-- stat:pages -->141<!-- /stat --> pages, <!-- stat:diagrams -->403<!-- /stat --> diagrams, <!-- stat:hidden -->497<!-- /stat --> hidden-answer exercises,
+**A system design learning laboratory** — <!-- stat:pages -->134<!-- /stat --> pages, <!-- stat:diagrams -->373<!-- /stat --> diagrams, <!-- stat:hidden -->446<!-- /stat --> hidden-answer exercises,
 <!-- stat:measured -->5<!-- /stat --> measured implementations, and an interactive lab where you commit to an answer before you see one.
 
 [Take the diagnostic](DIAGNOSTIC.md) · [Open the lab](https://SAGARCHRY0777.github.io/system-design-lab/) · [Patterns](13-design-patterns/CATALOGUE.md) · [Combinations](14-component-combinations/MATRIX.md) · [Case studies](17-case-studies/) · [Interview](20-system-design-interview/) · [Gaps](GAPS.md)
@@ -10,6 +10,25 @@
 </div>
 
 ---
+
+## At a glance
+
+- **Goal:** a method for reasoning about systems you have not seen, for engineers preparing for
+  design work and system design interviews. You derive an architecture from what breaks, instead
+  of memorising one.
+- **Result:** <!-- stat:pages -->134<!-- /stat --> content pages, <!-- stat:diagrams -->373<!-- /stat --> unique diagrams and <!-- stat:hidden -->446<!-- /stat --> exercises with hidden answers, plus
+  Python implementations with <!-- stat:tests -->252<!-- /stat --> tests. Measured by running it: adding a fifth node to a
+  four-node consistent-hash ring remaps 19.8% of 100,000 keys, against 80.2% for modulo hashing
+  ([consistent-hashing/bench.py](18-implementations/consistent-hashing/)). The capacity bench's
+  queue simulation is checked in CI against queueing theory, which puts a queue at 90%
+  utilisation at 10x the service time (`npm run check:queueing`).
+- **Conclusion:** most architectures follow from a short chain of "this broke, so we added that",
+  and the lab trains it by making you commit before it answers. The limits are listed in
+  [GAPS.md](GAPS.md): load shedding has no page of its own, 4 of 8 planned component
+  implementations are missing, two scenes have no written problem page, and search, geospatial
+  and probabilistic structures are not covered.
+- **Status:** built in phases and still growing. [ROADMAP.md](ROADMAP.md) lists what is open:
+  load shedding, the remaining component implementations, and a blank-page scene editor.
 
 ## What this is
 
@@ -29,7 +48,7 @@ Next         →  which component does that force?
 
 Learn the chain and you can *derive* most architectures instead of memorising them.
 
-**And it asks you things.** <!-- stat:hidden -->497<!-- /stat --> questions here have their answers folded away, and the lab makes you
+**And it asks you things.** <!-- stat:hidden -->446<!-- /stat --> questions here have their answers folded away, and the lab makes you
 commit before it reveals. Reading an answer you did not attempt teaches nothing.
 
 ## The lab
@@ -44,11 +63,11 @@ commit before it reveals. Reading an answer you did not attempt teaches nothing.
 |---|---|
 | **Architectures** | Scrub a system V1→V8 and see *why* each change happened. Animate a request in simulated time — it dwells inside each component for what that component costs, so a database visit visibly takes 30× a cache lookup. Switch a component off and the request **stops there**. |
 | **Predict** | 148 questions derived from the scenes. The reveal is locked until you commit, then it corrects you using the scene's own text — and offers **Watch it happen**. |
-| **Design studio** | 33 briefs and [24 parameter decisions](16-design-exercises/). You are handed the system, the traffic and the symptom, and you **produce** the architecture — then set its shard key, TTL and timeouts. Over-building is marked as harshly as under-building, and every decision is labelled by how expensive it is to undo. |
-| **Patterns** | 78 patterns, searchable, each with a diagram. Every Gang of Four entry shows what it becomes **across a network**, and why that is harder. |
-| **Case studies** | 10 real systems with primary sources. The field given most weight is *when this does **not** apply to you*. |
+| **Design studio** | 33 briefs and [<!-- stat:decisions -->24<!-- /stat --> parameter decisions](16-design-exercises/). You are handed the system, the traffic and the symptom, and you **produce** the architecture — then set its shard key, TTL and timeouts. Over-building is marked as harshly as under-building, and every decision is labelled by how expensive it is to undo. |
+| **Patterns** | <!-- stat:patterns -->78<!-- /stat --> patterns, searchable, each with a diagram. Every Gang of Four entry shows what it becomes **across a network**, and why that is harder. |
+| **Case studies** | <!-- stat:cases -->10<!-- /stat --> real systems with primary sources. The field given most weight is *when this does **not** apply to you*. |
 | **Bench** | A live queueing simulator. Drag the arrival rate and watch response time go vertical **at 85%, not 100%** — Poisson arrivals and exponential service, with the closed-form Erlang C prediction drawn on top. Also shows why splitting one queue into four costs you 2× the latency for identical capacity. |
-| **Interview** | 46 questions, 98 follow-ups revealed **one at a time** — because anyone can recite a first answer. |
+| **Interview** | <!-- stat:interview -->46<!-- /stat --> questions, <!-- stat:followups -->98<!-- /stat --> follow-ups revealed **one at a time** — because anyone can recite a first answer. |
 
 **Press <kbd>⌘K</kbd>** (or <kbd>/</kbd>) for a command palette over every system, version, request
 flow, failure mode and parameter decision — 177 of them. Typing `thundering` finds the cache
@@ -126,14 +145,14 @@ systems are made of.
 | [10-storage/](10-storage/) | CDN, object storage, and choosing between block/file/object/database |
 | [11-observability/](11-observability/) | Three pillars, cardinality trap, SLI/SLO/error budgets, alerting |
 | [12-security/](12-security/) | Authn/authz, OAuth, JWT, API security, DDoS |
-| [13-design-patterns/](13-design-patterns/) | **78 patterns** in the [catalogue](13-design-patterns/CATALOGUE.md), every one with a diagram and a case study |
+| [13-design-patterns/](13-design-patterns/) | **<!-- stat:patterns -->78<!-- /stat --> patterns** in the [catalogue](13-design-patterns/CATALOGUE.md), every one with a diagram and a case study |
 | [14-component-combinations/](14-component-combinations/) | **All 153 pairs** classified; 11 with full pages |
 | [15-real-world-problems/](15-real-world-problems/url-shortener/) | Full designs, V1→V8 |
-| [16-design-exercises/](16-design-exercises/) | **24 parameter decisions** — shard keys, TTLs, timeouts — each labelled by how hard it is to undo |
-| [17-case-studies/](17-case-studies/) | **10 real systems**, each with a primary source, its costs, and when *not* to copy it |
-| [18-implementations/](18-implementations/) | Working Python, **measured** benchmarks, <!-- stat:tests -->244<!-- /stat --> tests |
+| [16-design-exercises/](16-design-exercises/) | **<!-- stat:decisions -->24<!-- /stat --> parameter decisions** — shard keys, TTLs, timeouts — each labelled by how hard it is to undo |
+| [17-case-studies/](17-case-studies/) | **<!-- stat:cases -->10<!-- /stat --> real systems**, each with a primary source, its costs, and when *not* to copy it |
+| [18-implementations/](18-implementations/) | Working Python, **measured** benchmarks, <!-- stat:tests -->252<!-- /stat --> tests |
 | [19-diagrams/](19-diagrams/) | Notation contract, scenes, generated SVGs |
-| [20-system-design-interview/](20-system-design-interview/) | 46 questions, 98 follow-ups |
+| [20-system-design-interview/](20-system-design-interview/) | <!-- stat:interview -->46<!-- /stat --> questions, <!-- stat:followups -->98<!-- /stat --> follow-ups |
 | [ADRs/](ADRs/) · [anti-patterns/](anti-patterns/) · [comparisons/](comparisons/) | Judgement — decisions with revisit conditions, mistakes with their steelman, and the deciding question behind each recurring choice |
 | [_templates/](_templates/) | Concept page, **HLD**, **LLD** |
 

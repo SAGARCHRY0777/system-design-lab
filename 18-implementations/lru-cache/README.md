@@ -13,7 +13,7 @@ entry becomes protected, and that rule is the difference between a 100% hit rate
 batch job runs.
 
 ```bash
-pytest test_lru_cache.py -q     # 39 tests
+pytest test_lru_cache.py -q     # 41 tests
 python bench.py                 # real measurements, run them yourself
 ```
 

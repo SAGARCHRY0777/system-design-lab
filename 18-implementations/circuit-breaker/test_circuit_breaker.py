@@ -180,6 +180,21 @@ def test_a_late_success_cannot_close_an_open_breaker():
     assert breaker.state(now=1.0) is State.OPEN
 
 
+def test_a_late_success_cannot_close_a_half_open_breaker_before_any_probe():
+    """The same stale success, arriving after the cooldown instead of during
+    it. It used to count as a successful probe and close the breaker, though
+    no probe had been sent."""
+    breaker = CircuitBreaker(failure_threshold=1, reset_timeout_s=10.0)
+    assert breaker.allow(now=0.0)            # call A, still in flight
+    assert breaker.allow(now=0.0)            # call B
+    breaker.record_failure(now=1.0)          # B fails: trip
+    assert breaker.state(now=20.0) is State.HALF_OPEN
+
+    breaker.record_success(now=21.0)         # A finally returns
+    assert breaker.state(now=21.0) is State.HALF_OPEN
+    assert breaker.allow(now=21.0)           # the real probe is still available
+
+
 # --------------------------------------------------------------------------- #
 # HALF_OPEN -- the recovery probe                                              #
 # --------------------------------------------------------------------------- #

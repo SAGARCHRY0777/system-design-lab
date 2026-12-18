@@ -100,7 +100,12 @@ try {
   expected = Number(out.match(/(\d+) mermaid block/)?.[1] ?? NaN)
 } catch { /* that checker reports its own failures; only the count is wanted */ }
 
-if (Number.isFinite(expected) && expected !== blocks) {
+// Without the count there is no proof that no block was skipped, so a missing python is a failure, not a pass.
+if (!Number.isFinite(expected)) {
+  console.log('\ncould not run scripts/check_mermaid.py (is python on PATH?), so the block count was not cross-checked')
+  process.exit(1)
+}
+if (expected !== blocks) {
   console.log(`\ncounted ${blocks} blocks but check_mermaid.py sees ${expected} -- `
     + 'this script is skipping some, and skipped blocks look like passing ones')
   process.exit(1)

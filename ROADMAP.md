@@ -9,7 +9,7 @@ difficulty: n/a
 ```mermaid
 flowchart LR
     P0["Phase 0<br/>Spine"] --> P1["Phase 1<br/>Visualizer"] --> P2["Phase 2<br/>Foundations"] --> P3["Phase 3<br/>Components"] --> P4["Phase 4<br/>Patterns and<br/>combinations"] --> P5["Phase 5<br/>Practice:<br/>predict, studio,<br/>decisions, bench"]
-    P5 --> N["Open: load shedding,<br/>4 implementations,<br/>a blank-page scene editor"]
+    P5 --> N["Open: load shedding,<br/>4 of 8 component implementations,<br/>a blank-page scene editor"]
 ```
 
 Each phase only started once the previous one was usable, which is the same
@@ -146,7 +146,10 @@ in the visualizer.
 
 ## Phase 7 — Implementations
 
-Python, stdlib-only, with tests and **executed** benchmarks.
+Python, stdlib-only, with tests and **executed** benchmarks. 13 folders exist: the 4 component
+implementations below, and 9 Gang of Four pattern implementations (Singleton, Factory Method,
+Abstract Factory, Builder, Prototype, Observer, the four wrappers, Bridge/Composite/Flyweight,
+and Strategy/State/Command) listed in [13-design-patterns](13-design-patterns/).
 
 - [x] [Rate limiter](18-implementations/rate-limiter/) — token bucket, sliding window, fixed window `[I]`
 - [x] [Consistent hashing](18-implementations/consistent-hashing/) — 19.8% vs 80.2% remap, measured `[A]`

@@ -28,7 +28,7 @@ flowchart LR
     subgraph open["Open"]
         direction TB
         O1["Load shedding — linked from<br/>three pages, has none of its own"]
-        O2["4 of 8 implementations"]
+        O2["4 of 8 component implementations"]
         O3["Search, geospatial,<br/>probabilistic structures"]
     end
     done --> H["This page exists so the<br/>second box is as visible<br/>as the first."]
@@ -116,14 +116,14 @@ pages. **Patterns:** done — all 78 are in the [catalogue](13-design-patterns/C
 with a diagram and a case study each. **Combinations:** 11 of the `CORE` pairs
 have their own page; the rest are classified in the
 [matrix](14-component-combinations/MATRIX.md) only. **Problems:** 4 of 8 written.
-**Implementations:** 4 of 8. **Judgment:** done — [ADRs](ADRs/),
+**Component implementations:** 4 of 8. **Judgment:** done — [ADRs](ADRs/),
 [anti-patterns](anti-patterns/), [comparisons](comparisons/), interview guide.
 
 ---
 
 ## What is genuinely covered
 
-**<!-- stat:pages -->141<!-- /stat --> markdown pages · <!-- stat:diagrams -->403<!-- /stat --> diagrams · <!-- stat:hidden -->497<!-- /stat --> hidden-answer blocks — <!-- stat:illustrated -->133<!-- /stat --> of the pages carry at least one diagram.**
+**<!-- stat:pages -->134<!-- /stat --> content pages · <!-- stat:diagrams -->373<!-- /stat --> diagrams · <!-- stat:hidden -->446<!-- /stat --> hidden-answer blocks — <!-- stat:illustrated -->126<!-- /stat --> of the pages carry at least one diagram.**
 
 - [Foundations](00-foundations/) — 7 concepts · [Networking](01-networking/) — 5 ·
   [Security](12-security/) — 5 · [API design](07-api-design/) — 4
@@ -146,7 +146,7 @@ have their own page; the rest are classified in the
   [estimation](ESTIMATION-GUIDE.md) · [checklist](DESIGN-CHECKLIST.md) · [diagnostic](DIAGNOSTIC.md)
 - [Design exercises](16-design-exercises/) — 24 parameter decisions, each labelled by how
   expensive it is to reverse
-- <!-- stat:measured -->5<!-- /stat --> implementations with measured benchmarks, <!-- stat:tests -->244<!-- /stat --> tests
+- <!-- stat:measured -->5<!-- /stat --> implementations with measured benchmarks, <!-- stat:tests -->252<!-- /stat --> tests
 - 6 scenes driving **148 verified prediction questions, 33 design briefs and 24 parameter
   decisions** — every answer key derived from the scene file, so none of them can drift from
   the diagrams
@@ -159,7 +159,7 @@ Ranked by how much a reader would notice.
 |---|---|
 | **Load shedding** | Referenced from three [reliability](08-reliability/) pages as the pattern that covers "everyone is inside their limit and the system still saturates", and it has no page. In the catalogue only. **This is now the largest single hole.** |
 | **2 scenes have no written problem** | [URL shortener](15-real-world-problems/url-shortener/), [chat](15-real-world-problems/chat-system/), [notifications](15-real-world-problems/notification-system/) and [payments](15-real-world-problems/payment-system/) are written. Social feed and ticket booking are animated, quizzed and gradeable in the app, but have no V1→V8 prose page. |
-| **4 of 8 implementations** | Message queue, worker pool, load balancer algorithms, distributed lock. |
+| **4 of 8 component implementations** | Message queue, worker pool, load balancer algorithms, distributed lock. |
 | **Parameters beyond the six scenes** | [16-design-exercises/](16-design-exercises/) covers 24 decisions across six systems. Isolation levels, consistency modes and capacity headroom are each decided somewhere in this repository and asked nowhere. |
 | **Search · geospatial · probabilistic structures** | Named in Tier 2 below; each is a real omission for anyone designing Uber or a search feature. |
 

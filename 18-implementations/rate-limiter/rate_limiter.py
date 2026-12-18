@@ -60,8 +60,15 @@ class TokenBucket:
         self._tokens = min(self.capacity, self._tokens + elapsed * self.rate)
         self._last = now
 
+    def _check_cost(self, cost: float) -> None:
+        # More than the bucket can ever hold: "no" forever, and a retry_after
+        # would promise a time at which it still says no.
+        if cost > self.capacity:
+            raise ValueError(f"cost {cost} exceeds capacity {self.capacity}")
+
     def allow(self, cost: float = 1.0, now: float | None = None) -> bool:
         """True if the request may proceed, spending `cost` tokens."""
+        self._check_cost(cost)
         with self._lock:
             self._refill(time.monotonic() if now is None else now)
             if self._tokens >= cost:
@@ -76,17 +83,25 @@ class TokenBucket:
         "when" guarantees the client retries immediately and wastes both your
         time and its own.
         """
+        self._check_cost(cost)
         with self._lock:
             self._refill(time.monotonic() if now is None else now)
             if self._tokens >= cost:
                 return 0.0
             return (cost - self._tokens) / self.rate
 
-    @property
-    def tokens(self) -> float:
+    def tokens(self, now: float | None = None) -> float:
+        """Tokens available at `now`. Reads only.
+
+        This was a property that refilled against time.monotonic(). On a bucket
+        driven by injected `now` that moved `_last` onto the other clock, and
+        the next allow() saw tokens that had never been earned.
+        """
+        t = time.monotonic() if now is None else now
         with self._lock:
-            self._refill(time.monotonic())
-            return self._tokens
+            if self._last is None or t <= self._last:
+                return self._tokens
+            return min(self.capacity, self._tokens + (t - self._last) * self.rate)
 
 
 class SlidingWindowLog:
@@ -133,11 +148,12 @@ class SlidingWindowLog:
             # Room appears when the oldest hit leaves the window.
             return max(0.0, self._hits[0] + self.window_s - t)
 
-    @property
-    def count(self) -> int:
+    def count(self, now: float | None = None) -> int:
+        """Hits inside the window ending at `now`. Reads only, like
+        TokenBucket.tokens(), and for the same reason."""
+        t = time.monotonic() if now is None else now
         with self._lock:
-            self._evict(time.monotonic())
-            return len(self._hits)
+            return sum(1 for hit in self._hits if hit > t - self.window_s)
 
 
 class FixedWindowCounter:
@@ -152,6 +168,10 @@ class FixedWindowCounter:
     """
 
     def __init__(self, limit: int, window_s: float) -> None:
+        if limit <= 0:
+            raise ValueError("limit must be positive")
+        if window_s <= 0:
+            raise ValueError("window_s must be positive")
         self.limit = limit
         self.window_s = window_s
         self._window = -1

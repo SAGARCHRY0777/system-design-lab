@@ -12,7 +12,7 @@ not to stop calls. It is to **turn a slow failure into a fast one**, because fas
 kind a caller can do anything about.
 
 ```bash
-pytest test_circuit_breaker.py -q   # 26 tests
+pytest test_circuit_breaker.py -q   # 29 tests
 python bench.py                     # real measurements, run them yourself
 ```
 

@@ -3,8 +3,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 /**
  * The command palette.
  *
- * There are six systems, forty-eight versions, sixty request flows and
- * thirty-five failure modes in here, and until now the only way to reach any of
+ * There are six systems, forty-eight versions, fifty-four request flows and
+ * forty-five failure modes in here, and until now the only way to reach any of
  * them was three dropdowns and a slider. That is fine the first time and hostile
  * the twentieth, which is the usage pattern this app is actually built for.
  *

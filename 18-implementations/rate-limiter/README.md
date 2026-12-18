@@ -12,7 +12,7 @@ Three limiters, in one file, because the interesting thing is not how any one of
 boundary between two windows, and that difference is the entire basis for choosing.
 
 ```bash
-pytest test_rate_limiter.py -q     # 16 tests
+pytest test_rate_limiter.py -q     # 26 tests
 python bench.py                    # real measurements, run them yourself
 ```
 
@@ -102,7 +102,8 @@ Everything that makes rate limiting hard in production:
 - **Per-key eviction.** These grow forever. Production needs an LRU or a TTL on idle keys, or one
   client with a million distinct API keys becomes a memory exhaustion attack.
 - **Cost-aware limiting.** `TokenBucket` accepts a `cost` argument, but real APIs price endpoints
-  differently and that pricing is where most of the design effort goes.
+  differently and that pricing is where most of the design effort goes. A cost above `capacity`
+  raises `ValueError`: the bucket can never hold that many tokens, so any wait would be a lie.
 - **What to return.** `retry_after()` exists because a limiter that says "no" without saying "when"
   guarantees an immediate retry. Production also needs `429` and `X-RateLimit-*` headers.
 

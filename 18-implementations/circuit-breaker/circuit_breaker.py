@@ -221,7 +221,13 @@ class CircuitBreaker:
                 return
 
             if self._state is State.HALF_OPEN:
-                self._trials_in_flight = max(0, self._trials_in_flight - 1)
+                if not self._trials_in_flight:
+                    # No probe is out, so this call was admitted before the
+                    # trip and is the same stale evidence as above. Counting it
+                    # closed the breaker with zero probes made. A stale failure
+                    # here still reopens: one extra cooldown is the safe error.
+                    return
+                self._trials_in_flight -= 1
                 self._successes += 1
                 if self._successes >= self.success_threshold:
                     self._close()

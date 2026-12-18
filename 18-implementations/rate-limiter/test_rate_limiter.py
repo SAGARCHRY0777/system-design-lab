@@ -74,6 +74,36 @@ def test_invalid_configuration_is_rejected(rate, capacity):
         TokenBucket(rate=rate, capacity=capacity)
 
 
+def test_a_cost_above_capacity_is_an_error_not_a_wait():
+    """The bucket never holds 5 tokens, so retry_after used to promise 3.0s
+    for a request that could never pass."""
+    b = TokenBucket(rate=1, capacity=2)
+    with pytest.raises(ValueError):
+        b.retry_after(cost=5, now=0.0)
+    with pytest.raises(ValueError):
+        b.allow(cost=5, now=0.0)
+    assert b.allow(cost=2, now=0.0) is True   # exactly capacity is fine
+
+
+def test_reading_tokens_does_not_change_what_allow_decides():
+    """Reading `.tokens` refilled against time.monotonic() on a bucket driven
+    by injected `now`, so it reported 2 and let the next request through."""
+    b = TokenBucket(rate=1, capacity=2)
+    assert b.allow(now=0.0) and b.allow(now=0.0)
+    assert b.tokens(now=0.0) == 0.0
+    assert b.tokens(now=0.25) == pytest.approx(0.25)
+    assert b.allow(now=0.5) is False          # half a token is not enough
+    assert b.allow(now=1.0) is True
+
+
+def test_reading_the_sliding_window_count_does_not_evict():
+    w = SlidingWindowLog(limit=2, window_s=1.0)
+    assert w.allow(now=0.0) and w.allow(now=0.5)
+    assert w.count(now=1.2) == 1               # the hit at 0.0 has aged out
+    assert w.count(now=0.5) == 2               # and reading did not remove it
+    assert w.allow(now=0.9) is False
+
+
 # --------------------------------------------------------------------------- #
 # Sliding window                                                               #
 # --------------------------------------------------------------------------- #
@@ -114,6 +144,13 @@ def test_fixed_window_allows_double_the_limit_across_a_boundary():
     assert late == 5
     assert early == 5
     assert late + early == 10  # 2x the configured limit, ~20ms apart
+
+
+@pytest.mark.parametrize("limit,window_s", [(0, 1), (1, 0), (-1, 1), (1, -1)])
+def test_fixed_window_rejects_invalid_configuration_like_its_siblings(limit, window_s):
+    """A zero window used to construct fine and divide by zero on first use."""
+    with pytest.raises(ValueError):
+        FixedWindowCounter(limit=limit, window_s=window_s)
 
 
 def test_sliding_window_does_not_have_that_flaw():

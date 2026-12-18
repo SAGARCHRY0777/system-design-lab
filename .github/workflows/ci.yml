@@ -64,6 +64,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      # check:mermaid cross-checks its block count with scripts/check_mermaid.py
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
       - uses: actions/setup-node@v7
         with:
           node-version: "22"
@@ -155,3 +159,57 @@ jobs:
     needs: [docs, visualizer, implementations]
     steps:
       - run: echo "All CI jobs passed."
+
+  # Deploy lives here, behind every check, so the live lab only ever gets a
+  # commit that passed. As its own workflow it ran in parallel with CI and
+  # published commits that failed links, mermaid, quiz or pytest checks.
+  deploy:
+    name: Deploy visualizer to GitHub Pages
+    needs: ci
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # Pages serves this repo from the gh-pages branch rather than from a Pages
+    # artifact, so this job needs to write a branch, not call deploy-pages.
+    permissions:
+      contents: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: visualizer/package-lock.json
+
+      - name: Install dependencies
+        working-directory: visualizer
+        run: npm ci
+
+      # The app imports scenes from 19-diagrams/scenes, outside the visualizer
+      # root. Building from the repo checkout keeps those paths resolvable.
+      - name: Build
+        working-directory: visualizer
+        run: npm run build
+
+      - name: Publish dist to gh-pages
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cd visualizer/dist
+          # Stops Pages from running the output through Jekyll, which would drop
+          # any file or directory beginning with an underscore.
+          touch .nojekyll
+          # The published branch holds only build output, so each deploy is a
+          # fresh single-commit history force-pushed over the last one.
+          git init -q
+          git checkout -q -b gh-pages
+          git add -A
+          git commit -qm "Deploy ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
